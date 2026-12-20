@@ -1,0 +1,57 @@
+
+#include <Servo.h>
+#include <Adafruit_NeoPixel.h>
+#include <Ultrasonic.h>
+
+// Configuration
+#define PIN 7
+#define NUMPIXELS 16
+
+int pos = 40;
+unsigned int nmbr_place = 10;
+
+Servo myservo;
+Ultrasonic ultrasonic(2);
+
+Adafruit_NeoPixel pixels(NUMPIXELS, PIN, NEO_GRB + NEO_KHZ800);
+
+void setup() {
+  Serial.begin(9600);
+  myservo.attach(3);
+
+  pixels.begin();
+  pixels.clear();
+  pixels.show();
+}
+
+void loop() {
+
+  long RangeInCentimeters;
+  RangeInCentimeters = ultrasonic.MeasureInCentimeters();
+  Serial.println(RangeInCentimeters);
+
+  if (RangeInCentimeters == 0) {
+
+    // Barrière ouverte
+    myservo.write(130);
+    
+
+    // LED verte
+    for (int i = 0; i < NUMPIXELS; i++) {
+      pixels.setPixelColor(i, pixels.Color(0, 255, 0));
+    }
+
+  } else {
+
+    // Barrière fermée
+    myservo.write(pos);
+
+    // LED rouge
+    for (int i = 0; i < NUMPIXELS; i++) {
+      pixels.setPixelColor(i, pixels.Color(255, 0, 0));
+    }
+  }
+
+  pixels.show();
+
+}
