@@ -1,21 +1,36 @@
-
+#include <rgb_lcd.h>
+#include <Wire.h>
 #include <Servo.h>
 #include <Adafruit_NeoPixel.h>
 #include <Ultrasonic.h>
 
-// Configuration
+rgb_lcd lcd;
+
 #define PIN 7
 #define NUMPIXELS 16
 
 int pos = 40;
 unsigned int nmbr_place = 10;
+bool voitureDetectee = false; // Évite de compter 10 fois la même voiture
 
 Servo myservo;
 Ultrasonic ultrasonic(2);
 
+const int colorR = 0;
+const int colorG = 255;
+const int colorB = 0;  
+
 Adafruit_NeoPixel pixels(NUMPIXELS, PIN, NEO_GRB + NEO_KHZ800);
 
 void setup() {
+  lcd.begin(16, 2);
+  lcd.setRGB(colorR, colorG, colorB);
+  
+  lcd.setCursor(0, 0);
+  lcd.print("Nombre de place:"); // 16 caractères pile (sinon ça déborde)
+  lcd.setCursor(0, 1);
+  lcd.print(nmbr_place);
+  
   Serial.begin(9600);
   myservo.attach(3);
 
@@ -25,33 +40,39 @@ void setup() {
 }
 
 void loop() {
-
-  long RangeInCentimeters;
-  RangeInCentimeters = ultrasonic.MeasureInCentimeters();
+  long RangeInCentimeters = ultrasonic.MeasureInCentimeters();
   Serial.println(RangeInCentimeters);
 
-  if (RangeInCentimeters == 0) {
-
-    // Barrière ouverte
-    myservo.write(130);
+  // Condition : distance <= 5 cm (plus fiable que "== 1" pile) et parking non plein
+  if (RangeInCentimeters > 0 && RangeInCentimeters <= 5 && nmbr_place > 0) {
     
-
-    // LED verte
+    // Barrière ouverte + LED verte
+    myservo.write(130);
     for (int i = 0; i < NUMPIXELS; i++) {
       pixels.setPixelColor(i, pixels.Color(0, 255, 0));
     }
+    pixels.show();
+
+    // Décrémente UNE SEULE fois tant que la voiture est devant le capteur
+    if (!voitureDetectee) {
+      nmbr_place--;
+      lcd.setCursor(0, 1);
+      lcd.print(nmbr_place);
+      lcd.print("   "); // Efface les anciens chiffres (ex: le 0 de 10)
+      voitureDetectee = true;
+    }
 
   } else {
-
-    // Barrière fermée
+    // Barrière fermée + LED rouge
     myservo.write(pos);
-
-    // LED rouge
     for (int i = 0; i < NUMPIXELS; i++) {
       pixels.setPixelColor(i, pixels.Color(255, 0, 0));
     }
+    pixels.show();
+    
+    // La voiture est partie, on réarme la détection pour la suivante
+    voitureDetectee = false; 
   }
-
-  pixels.show();
-
+  
+  delay(100); // Stabilise la lecture du capteur ultrason
 }
