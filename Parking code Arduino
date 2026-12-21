@@ -8,7 +8,7 @@ rgb_lcd lcd;
 
 #define PIN 7
 #define NUMPIXELS 16
-
+#define BUZZER_PIN  5
 int pos = 40;
 unsigned int nmbr_place = 10;
 bool voitureDetectee = false; // Évite de compter 10 fois la même voiture
@@ -45,6 +45,13 @@ void loop() {
 
   // Condition : distance <= 5 cm (plus fiable que "== 1" pile) et parking non plein
   if (RangeInCentimeters > 0 && RangeInCentimeters <= 5 && nmbr_place > 0) {
+      tone(BUZZER_PIN, 440, 250);
+  delay(350); // tone() is non-blocking, so wait if you want spacing
+
+  // Continuous tone until noTone()
+  tone(BUZZER_PIN, 980);
+  delay(200);
+  delay(100);
     
     // Barrière ouverte + LED verte
     myservo.write(130);
@@ -63,6 +70,9 @@ void loop() {
     }
 
   } else {
+    noTone(BUZZER_PIN);
+    digitalWrite(BUZZER_PIN, LOW);  // Off
+  delay(100);
     // Barrière fermée + LED rouge
     myservo.write(pos);
     for (int i = 0; i < NUMPIXELS; i++) {
